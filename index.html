@@ -487,7 +487,13 @@ let along=level%2?p.y-o.y:p.x-o.x
 let across=level%2?p.x-o.x:p.y-o.y
 let s=(t+o.i*.37)%3.65,bow=o.clan==='Koru'
 let ready=abs(across)<.57&&abs(along)<4.5&&abs(p.z-o.z)<1.55
-let d=bow?0:.38*sin(t*2.15+o.i)
+let phase=(level===5?(o.patrolTime||0):t)*2.15+o.i
+let d=bow?0:.38*sin(phase)
+if(!bow&&level===5){
+ const braced=ready&&s>=1.35&&s<2.66
+ const face=braced?(along>=d?1:-1):(cos(phase)>0?1:-1)
+ return {...o,y:o.y+d,face,heading:-face,stride:stridePhase(phase,7),braced,ready,s,aim:braced&&s<2.2,strike:braced&&s>2.2&&s<2.61}
+}
 let face=along>=d?1:-1
 let strike=!bow&&ready&&s>2.2&&s<2.61
 return {...o,x:o.x+(level%2?0:d),y:o.y+(level%2?d:0),face,aim:ready&&s>1.35&&s<2.2,strike,ready,s}}
@@ -495,6 +501,7 @@ function patrol(dt){
 for(let a of tribes){
 if(a.k!=='m')continue
 let h=hazard(a),bow=a.clan==='Koru'
+if(!bow&&level===5&&!h.braced)a.patrolTime=(a.patrolTime||0)+dt
 if(bow){
  if(!h.ready||a.lock!==h.face){a.pull=0;a.lock=h.face}
  if(h.ready&&t>=(a.cooldown||0)){
@@ -529,12 +536,78 @@ function castFrame(n,height){
  const w=castArt.naturalWidth/3
  g.drawImage(castArt,n%3*w,n>=3?w:0,w,w,-height*[.50,.51,.50,.50,.49,.54][n],-height* .98,height,height)
 }
-function jadeGuard(o){
- const phase=t*2,step=Math.floor((.76*sin(phase)+1)*7)%4
- g.save();g.scale(o.jumpLift?o.face:cos(phase)>0?-1:1,1)
- g.translate(0,-Math.abs(sin(phase*5))*.9)
- castFrame(o.jumpLift?2:[0,1,2,1][step],83)
+// A half stride covers one planted foot's travel in projected tile coordinates.
+function patrolWarrior(o,jungle){
+ const air=o.jumpLift||0,face=o.heading,walk=o.stride,guarded=o.braced
+ const thrust=guarded?ease((o.s-2.03)/.2)*(1-ease((o.s-2.44)/.2)):0
+ const pace=guarded?0:1-air, swing=sin(walk*2*Math.PI)*pace
+ const ink='#20161c',gold='#e5a345',light='#fff2ac',skin=jungle?'#b86a3c':'#52372d'
+ const cloth=jungle?'#c84715':level===1?'#097b70':'#aa2224'
+ const bounce=-1.45*Math.sin(walk*2*Math.PI)**2*pace+thrust*2
+ const hip=-24+bounce
+ function rod(x,y,X,Y,w,c){
+  line(ink,w+1.6,x,y,X,Y);line(c,w,x,y,X,Y)
+  line('#ffdf9488',w*.24,x-1,y-1,X-1,Y-1)
+ }
+ function plate(c,...pts){poly(c,...pts);g.closePath();g.strokeStyle=ink;g.lineWidth=1.05;g.stroke()}
+ g.save();g.scale(face,1)
+ for(let i of [-1,1]){
+  const q=(walk+(i<0?.5:0))%1,r=2*q-1
+  const along=(q<.5?1-4*q:2*ease(r)-1)*6.08
+  const lift=q<.5?0:6*sin(Math.PI*r)**2
+  let x=i*3+along*pace+i*(4*air+guarded*3)
+  let y=-3+i*1.3+pace*(-face*.518*along-lift)-air*(i>0?10:6)
+  const kx=(x+i*4)*.5+2+lift*.65*pace+air*6,ky=(hip+y)*.5
+  rod(i*4,hip,kx,ky,7,skin);rod(kx,ky,x,y-1,5,jungle?'#773a24':'#886033')
+  line(gold,1.7,kx-2,ky,kx+2,ky)
+  plate('#4a291e',x-3,y-5,x+2,y-5,x+4,y-1,x+8,y,x+7,y+2,x-3,y+2)
+  line('#db9d56',1,x-2,y-4,x+2,y-4)
+ }
+ g.translate(3*thrust,bounce)
+ if(!jungle)plate(cloth,-8,-42,-15,-39,-20-2*swing,-14+2*swing,-5,-18)
+ const hx=16+2*swing+6*thrust,hy=-32+1.3*swing
+ rod(5,-38,12,-27,6,skin);rod(12,-27,hx,hy,5,skin)
+ g.save();g.translate(hx,hy);g.rotate(.12+.04*swing+thrust*(1.45+(o.face||1)*.48))
+ rod(0,23,0,-26,2.4,'#b97333')
+ plate('#88bcb8',0,-41,4,-28,0,-24,-4,-28)
+ poly('#fffbe4',0,-39,0,-26,-3,-28)
+ line(gold,3,-2,-24,2,-24);g.restore()
+ orb(hx,hy,4,4,'#ffc078',skin,ink)
+ plate(cloth,-11,-40,1,-45,11,-39,9,-26,13,-17,1,-15,-13,-17,-9,-28)
+ if(jungle){
+  line('#47241d',5,-7,-41,7,-25);line(gold,1.6,-7,-41,7,-25)
+  for(let x=-7;x<10;x+=5)line('#ffd269',1.5,x,-21,x+1,-16)
+ }else for(let i=0;i<4;i++){
+  let y=-42+4*i
+  plate(lin(-10,0,10,0,'#492b22','#d39442','#fff1a2','#77512a'),-10,y,10,y,9,y+5,2,y+7,-9,y+4)
+ }
+ line(ink,4,-10,-24,10,-24);rect(1,-26,5,4,gold)
+ g.save();g.translate(0,-52)
+ if(jungle){
+  orb(-6,0,8,12,'#4e251a','#312021',ink)
+  orb(3,0,9,11,'#ffc281','#b36642','#572822')
+  poly('#c77a4b',9,-2,14,3,8,4)
+  oval(0,-8,11,6,'#28191b');oval(-9,-10,5,5,'#341f1a')
+  line('#128f88',4,-11,-6,10,-6);line(light,1,-10,-8,9,-8)
+  line(ink,2,4,-2,10,-1);oval(8,0,1.1,1.3,ink)
+  line('#fbe5a7',1.5,2,2,6,4);line('#512317',1,6,6,10,6);oval(-4,4,2,2,gold)
+ }else{
+  plate('#b32a21',-10,-6,-17,-10,-10,-16,-2,-18,6,-15,9,-9)
+  line('#ff7940',1.6,-14,-10,-7,-15,1,-16)
+  orb(0,0,11,12,'#ffe197','#a36d36','#36221c')
+  poly(ink,-7,-2,12,-2,8,9,-4,10)
+  for(let x of [1,8])line('#ffb034',1.8,x-2,1,x+1,1)
+  line(light,1.5,-10,-3,11,-3);line(gold,3,4,-11,5,5)
+  plate('#ae753b',-10,-2,-5,-2,-2,9,-8,7)
+ }
  g.restore()
+ g.translate(-10-2*swing,-28+1.4*swing);g.scale(.83,1)
+ orb(0,0,15,16,light,'#ae702c',ink)
+ oval(0,0,12,13,cloth)
+ for(let i=0;i<10;i++){g.rotate(Math.PI/5);poly(gold,-2,-6,0,-11,2,-6);oval(0,-14,1,1,light)}
+ orb(0,0,5,5,light,'#bf7726','#49210f')
+ g.restore()
+ if(o.aim){glow(0,-78,13,'#ff4712cc');label('!',0,-72,16,'#ffe48b')}
 }
 function shaft(){
  line('#301408',3,-18,0,16,0);line('#ffcf86',1.4,-18,0,16,0)
@@ -547,6 +620,7 @@ function dart(o){
  g.translate(18,0);shaft()
 }
 function tribal(o){
+ if(level===5&&o.clan!=="Koru"){patrolWarrior(o,true);return}
  const bow=o.clan==='Koru',post=t-(o.released??-10)
  const dir=bow&&post<.34?o.shotDir:o.face
  g.scale(dir*(level%2?-1:1),1)
@@ -2264,6 +2338,16 @@ function evadeStone(base,v){
   if(source.k!=='b'||abs(source[cross]-base[cross])>.65||abs(source.z-base.z)>.35)continue
   const ball=rolling(source)
   if(!ball||ball.u<.78)continue
+  if(v.heading&&v.walker){
+   const separation=abs(v[along]-ball[along])
+   if(separation<1.52){
+    v.jumpLift=1-(separation/1.52)**2
+    v.takeoff=clamp01(.5+(ball[along]-v[along])/3.04)
+    v.z+=2.05*v.jumpLift
+    v.aim=v.ready=v.strike=false
+   }
+   return v
+  }
   const gap=base[along]-ball[along],dist=abs(gap)
   if(dist>=2.38)continue
   const brace=ease((2.38-dist)/.94)
@@ -2299,6 +2383,10 @@ function hazard(o){
  let v=groundHazard(o)
  return o.k==='m'?evadeStone(o,v):v
 }
+function stridePhase(phase,steps){
+ const run=phase/Math.PI+.5,leg=Math.floor(run)
+ return (leg+(.5-.5*cos((run-leg)*Math.PI)))*steps*.5
+}
 function groundHazard(o){
 if(o.k==='m'&&o.costume!=null){
 
@@ -2322,6 +2410,9 @@ if(sx< -100||sx>1220||sy>840)return
 return {...o,x,y,travel:age*10.1*63}}
 
 let d=o.k=='m'?.76*sin(t*2):0
+if(o.k==='m'&&o.walker&&(level===1||level===3)){
+ return {...o,y:o.y-d,heading:cos(t*2)>0?1:-1,stride:stridePhase(t*2,14)}
+}
 if(o.k=='^'||'mab'.includes(o.k))return {x:o.x+(level%2?0:d),y:o.y+(level%2?-d:0),z:o.z,i:o.i,k:o.k,sting:o.sting,walker:o.walker}}
 function step(dt){
 if(fun.death){let flat=fun.death.kind==='b';if(flat)fun.rollTime=(fun.rollTime||0)+dt
@@ -2584,7 +2675,7 @@ poly(lin(x-5,0,x+5,0,'#392f27','#c29570','#fffce8','#7e919d','#212434','#bb814f'
 line('#fff4d9',.8,x,y-h,x-2,y-6)
 if(sin(clock*3+i*1.4)>.96)glow(x,y-h+3,5,'#fffedf')}}
 function guard(o){
-if(level===1){jadeGuard(o);return}
+if(level===1||level===3){patrolWarrior(o,false);return}
 g.save();g.scale(o.jumpLift?o.face:cos(t*2)>0?1:-1,1)
 let s=o.jumpLift?cos(o.takeoff*3.14):sin(t*11)
 for(let d of [-1,1]){
