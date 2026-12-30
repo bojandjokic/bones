@@ -100,8 +100,8 @@ function showPhone(){
  if(!land)ph=Math.min(ph,W*.63)
  let y=titleH+Math.max(0,(H-titleH-area-ph)*.38)
  picture(0,y,W,ph,70,514,false)
- let ty=y+ph+size
- for(let i=0;i<caption.length;i++)ty=wrapped(caption[i],W/2,ty,W-28,size,i?'#b3d9d4':'#ffebbf')
+ comic(view,caption,W/2,y+ph+area*.48,W-24,size,area-16,true)
+
  button('enter','Skip   ›',land?W-115:W/2-55,land?0:H-43,110,land?36:42,false,14)
  }else{
  let hero=state==='start'
@@ -110,13 +110,13 @@ function showPhone(){
  let follow=lastState!==state?1:.18
  centerX+=(xx-centerX)*follow;centerY+=(yy-17-centerY)*follow
  if(playing){
- picture(side,top,W-side*2,H-top-bottom,76,617,!overview&&!land)
+ picture(side,top,W-side*2,H-top-bottom,76,674,!overview&&!land)
  let s=land?Math.min(16,H*.05):Math.min(17,W*.042)
  uiText(String(level+1).padStart(2,'0')+'  '+titles[level],W*.29,top/2,s,'#ffdc98',W*.54)
  uiText('♥'.repeat(hp),W*.67,top/2,s+2,'#ff816a',W*.19)
  uiText('◆ '+count+'/'+total,W*.885,top/2,s,'#65ffe0',W*.19)
- let msgText=fun.until>t?fun.text:t<until?notice:level>=5&&level<10&&t<3.4?tribes.map(o=>o.clan==='Koru'?'Koru • archer':'Taren • spearman').join('  /  '):''
- if(!msgText&&bag.size)msgText='Souvenirs   '+bag.size+'/5';if(msgText){let w=Math.min(W-2*side-6,385);pane((W-w)/2,top,w,27,'#0b2028e8');uiText(msgText,W/2,top+14,14,'#91f6dc',w-14)}
+ if(remarks().length)comic(view,remarks(),W/2,top+34,Math.min(W-2*side-8,420),14,59,false,W/2+20)
+ else if(bag.size)uiText('Souvenirs   '+bag.size+'/5',W/2,top+14,14,'#91f6dc',W-20)
  let x=land?(side-pad*2)/2:7,y=H-pad*2-8
  for(let [k,l,i,j] of [['a','↖',0,0],['w','↗',1,0],['s','↙',0,1],['d','↘',1,1]])button(k,l,x+i*pad,y+j*pad,pad,pad,false,pad*.49)
  let rw=land?side-6:Math.min(168,W-2*pad-26),rx=W-rw-6
@@ -130,7 +130,7 @@ function showPhone(){
  button('p','Ⅱ   Pause',7,py,95,43)
  button('map',overview?'Follow Montana':'Full map',W-119,py,112,43)}
  }else{
- picture(0,0,W,H,76,617,true)
+ picture(0,0,W,H,76,674,true)
  pane(0,0,W,H,'#03111697',null,0)
  let bw=Math.min(W-22,460),h=Math.min(H-8,land?250:322),x=(W-bw)/2,y=(H-h)/2
  pane(x,y,bw,h,'#071e26f5','#967b4d',20)
@@ -138,7 +138,7 @@ function showPhone(){
  let title={start:'MONTANA BONES',pause:'Pause',won:skipped?'Journey complete':'The scarab is home',lost:'Try again',next:'Gate open'}[state]
  uiText(title,W/2,y+h*.255,Math.min(32,bw*.092),'#ffd58c',bw-28)
  let note=hero?'Collect three crystals per level. Stomp enemies or use your whip.':state==='pause'?titles[level]:state==='won'?(skipped?'Levels skipped — '+skipped:'The guardians sleep again.'):state==='next'?banter[level]:titles[level]
- wrapped(note,W/2,y+h*.405,bw-40,Math.min(16,h*.057),'#c9e6da')
+ comic(view,note,W/2,y+h*.445,bw-28,Math.min(16,h*.057),h*.19,true)
  button('enter',hero?'Start story':state==='pause'?'Continue':state==='next'?'Next level':'Play again',x+12,y+h*.575,bw-24,h*.205,true,17)
  if(state==='pause'){let w=(bw-24)/3
  for(let [i,key,txt] of [[0,'r','Retry'],[1,'9','Skip'],[2,'m',mute?'Sound OFF':'Sound ON']])button(key,txt,x+12+w*i,y+h*.79,w,h*.19,false,13)}
@@ -1005,7 +1005,7 @@ function gameOfCards(o){
 function drawDeath(){
  let {kind:k,u,z}=fun.death
  g.translate(0,(p.z-z)*51)
- if(k==='pit'){g.translate(0,550*ease((u-.53)/.8));stamp(u<.22?2:3,0,0,85,p.dir);if(u<.55)label('?!',0,-90,18)}
+ if(k==='pit'){g.translate(0,550*ease((u-.53)/.8));stamp(u<.22?2:3,0,0,85,p.dir);if(u<.55)comic(g,'?!',0,-100,70,16,36)}
  if(k==='b'){if(u<.16){let h=1-.93*ease(u/.16);g.scale(1.36-.36*h,h);person(p)}else flatBones()}
  if(k==='X'){
  for(let d of [-1,1]){oval(d*12,1,8,4,'#301813');line('#90552f',3,d*10,-3,d*15,-2)}
@@ -1025,7 +1025,7 @@ function collectionCard(){
  if(u<.5)rect(0,70,1120,514,'rgba(255,248,222,'+(1-u*2)+')')
  label('THE SOUVENIR PHOTO   /   5 OF 5',560,44,18,'#ffcd74')
  caption=u<4?['“One postcard, please,” said Bones.','The guardians insisted on being in the picture.']:['“Say cheese!”','Three thousand years later, the sandwich did.']
- caption.forEach((x,i)=>label(x,560,628+i*38,21,'#fff3da'))
+ comic(g,caption,560,646,1010,21,90,true)
  label('ENTER   /   CLICK     Skip',560,716,14)
 }
 const parts=[[25,1,134,151],[170,1,261,151],[328,15,419,151],[473,1,578,151],[5,154,138,299],[145,158,285,300],[295,180,453,294],[459,155,598,299],[0,300,144,451],[144,302,285,453],[286,305,455,454],[457,319,600,421],[12,462,129,592],[145,458,282,595],[285,474,450,586],[464,455,591,598]]
@@ -1055,7 +1055,7 @@ function comedyScenery(){
  for(let i of [-1,1]){poly('#190e19',i*3,28,i*12,38,i*7,26);line('#a68969',1,2*i,30,6*i,30)}
  if(j===1){poly('#ba2520',-10,34,8,34,14,52);oval(0,34,11,3,'#ffe6c4');oval(14,52,4,4,'#fff')}
  g.restore()}
- label('z Z',225,217+b*3,12,'#e4d5be')
+ comic(g,'z Z',225,207+b*3,65,12,30)
  }else if(level<10){
  if(v===1||v===4)macaw(114+12*b,240+10*sin(t),1.1,9*t)
  if(v===2||v===4){let lift=ease((sin(t*.95)+.45)*2);stamp(6,966,703-86*lift,102);oval(959,680-66*lift,104,9,'#18362e99')}
@@ -1106,13 +1106,51 @@ function effects(){
  if(fun.tangle>t&&!lash&&p.on&&!climb){g.save();pos(p);for(let i=0;i<3;i++){g.strokeStyle='#b3743b';g.lineWidth=1.7;g.beginPath();g.ellipse(0,-8-i*3,14,4,.15,0,7);g.stroke()}g.restore()}
  monkey()
 }
+function comic(c,words,x,y,max,size,room,up=false,tip=x){
+ if(!words)return
+ c.save()
+ let rows,w,h,step
+ do{
+ c.font='italic 900 '+size+'px Arial, sans-serif'
+ rows=[]
+ for(let part of [words].flat()){
+ let row=''
+ for(let word of part.trim().split(/\s+/)){
+ let trial=row?row+' '+word:word
+ if(row&&c.measureText(trial).width>max-size*2){rows.push(row);row=word}else row=trial
+ }
+ if(row)rows.push(row)
+ }
+ step=size*1.2;h=step*rows.length+size*.86
+ if(h<=room||size<=9)break
+ size--
+ }while(true)
+ w=Math.min(max,Math.max(size*3.6,...rows.map(r=>c.measureText(r).width+size*2)))
+ c.translate(x,y)
+ let d=up?-1:1,b=d*h/2,a=Math.max(-w*.28,Math.min(w*.28,tip-x-size*.65)),ink='#211719',paper='#fff8dc'
+ c.strokeStyle=ink;c.lineWidth=Math.max(2,size*.15);c.lineJoin='round'
+ c.beginPath();c.roundRect(-w/2,-h/2,w,h,h*.44)
+ c.fillStyle=paper;c.shadowColor='#180a0577';c.shadowOffsetY=3;c.fill();c.shadowColor='transparent';c.stroke()
+ c.beginPath();c.moveTo(a-size*.46,b-d*2);c.lineTo(Math.max(-w*.5,Math.min(w*.5,tip-x)),b+d*size*.82);c.lineTo(a+size*.46,b-d*2);c.fill();c.stroke()
+ c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle'
+ rows.forEach((s,i)=>c.fillText(s,0,(i-(rows.length-1)/2)*step+1,w-size))
+ c.restore()
+}
+function remarks(){
+ const hint=t<until?notice:level>=5&&level<10&&t<3.4?tribes.map(o=>o.clan==='Koru'?'Koru • archer':'Taren • spearman').join(' / '):''
+ return [fun.until>t?fun.text:'',hint].filter(Boolean)
+}
 function bubble(){
  if(state!=='play')return
  if(!mobile)label('LOOT '+bag.size+'/5',311,46,14,'#efb959')
- if(mobile||fun.until<=t)return
- let w=Math.min(630,fun.text.length*10+96),x=560-w/2
- rect(x,623,w,46,'#d9a954');rect(x+2,625,w-4,42,'#10242bf5')
- relic(x+26,646,.58);label(fun.text,580,652,16,'#fff1cb')
+ if(mobile||!remarks().length)return
+ let x=560+(p.x-p.y)*47,y=([1,2,5,6].includes(level)?298:251)+(p.x+p.y)*24.34-p.z*42.8
+ if([1,2,5,6].includes(level)){x=56+.9*x;y=33+.9*y}
+ let below=y<253
+ comic(g,remarks(),Math.max(222,Math.min(898,x)),below?Math.max(135,y+77):Math.min(675,y-127),420,18,94,below,x)
+
+
+
 }
 
 function init(){
@@ -1730,8 +1768,8 @@ let i=Math.min(lines.length-1,Math.floor(q*lines.length))
 if(i!==beat){beat=i;tone(138+i*27,72+i*36,.85)}
 rect(0,0,1120,70,'#030908');rect(0,584,1120,166,'#030908')
 label(acts[chapter],560,44,18,'#d6bc85')
-caption=lines[i];label(lines[i][0],560,627,23,'#fff3da')
-label(lines[i][1],560,666,21,'#d2e2d8')
+caption=lines[i];comic(g,caption,560,646,1010,21,90,true)
+
 label('ENTER   /   9   /   CLICK     Skip',560,718,15,'#96aaa3')
 rect(0,747,1120*q,3,'#d6bc85')
 rect(0,0,1120,750,'rgba(0,0,0,'+Math.max(1-ease(u/.58),ease((u-duration+.65)/.65))+')')}
@@ -2689,7 +2727,7 @@ if(o===p&&fun.death){g.restore();return}if(o===p&&climb){climber();g.restore();r
  g.translate(0,-6*bend);g.scale(1+.055*bend,1-.11*bend)
  g.rotate((level%2?1:-1)*.16*(o.takeoff*2-1)*bend)
 }
-if(o.sneeze>t){label('ACHOO!',0,-81,14);g.rotate(.13*sin(t*21))}
+if(o.sneeze>t){comic(g,'ACHOO!',0,-99,112,15,35);g.rotate(.13*sin(t*21))}
 if(o.costume===0&&!o.jumpLift){let w=(t+o.i)%7;if(w<.85)g.rotate(o.face*sin(w*3.69)*1.04)}
 if(o.costume===2&&o.planted){g.scale(o.face,1);line('#653715',4,26,1,13,-61);poly('#c4cacf',26,2,21,-11,28,-11);g.scale(o.face,1)}
 if(o.costume!=null&&o.k==="m")egyptian(o);else if(o.clan)tribal(o);else if(o.k==='dart')dart(o);else if(o.k==='bat')bat(o);else if(o.k==='scorpion'||o.sting)scorpion();else if(o.walker)guard(o);else if(o===p){if(o===p&&inv>0&&state==='play')g.globalAlpha=.82+.17*sin(t*22);person(o)}
@@ -2738,17 +2776,17 @@ g.save();g.globalCompositeOperation='screen'
 for(let i=0;i<8;i++){let x=80+i*145+sin(clock*.22+i)*58
 g.save();g.translate(x,595+52*sin(i*7+clock*.25));g.scale(1,.29);glow(0,0,226,'#7bbec21a');g.restore()}
 g.restore()
-rect(0,75,1120,620,grad(g.createRadialGradient(560,365,187,560,365,625),'transparent','#00112710','#04061588'))
+rect(0,75,1120,675,grad(g.createRadialGradient(560,365,187,560,365,625),'transparent','#00112710','#04061588'))
 fx=fx.filter(o=>t-o.time<.55);for(let o of fx){g.save();pos(o);for(let i=0;i<12;i++)oval(cos(i*3.7)*(t-o.time)*90,-25+sin(i*3.7)*(t-o.time)*90,3,3,o.stomp?'#ffbe49':'#82ffea');g.restore()}
 g.restore();near()
 rect(0,0,1120,76,'#081318');rect(0,74,1120,2,metal(0,1120));label('MONTANA BONES',34,47,21,'#ffc76a','left');label(String(level+1).padStart(2,'0')+' / 15   '+titles[level],550,45,20);label('♥'.repeat(hp),880,48,29,'#ff775b');label('◆ '+count+'/'+total,1035,46,23,'#68ffe2')
-rect(0,693,1120,57,'#081521');label('A ↖   W ↗   S ↙   D ↘      SPACE jump   SHIFT whip   E climb   P pause   R retry   9 skip level   M '+(mute?'unmute':'mute'),560,728,14)
+
 bubble();if(mobile)return;
-if(level>=5&&level<10&&state==='play'&&t<3.4&&t>=until){
-rect(304,82,512,34,'#071619da')
-label(tribes.map(o=>o.clan==='Koru'?'Koru • archer':'Taren • spearman').join('    /    '),560,105,17,'#ffe5ae')}
-if(t<until){rect(303,83,514,40,'#10202cf0');label(notice,560,110,20,'#7affdc')}
-if(state!='play'){rect(0,76,1120,617,'#02081770');rect(250,262,620,212,'#edbe63');rect(253,265,614,206,'#0a1d2a');label(({start:'MONTANA BONES',pause:'PAUSED',next:'Next • '+(titles[level+1]||''),lost:'TRY AGAIN',won:skipped?'JOURNEY COMPLETE':'THE LAST ECHO'})[state],560,331,38);label(state=='won'?(skipped?'Levels skipped — '+skipped+'.':'The scarab is home. The guardians sleep.'):state==='next'?banter[level]:'Collect three crystals to open the gate.',560,377,21,'#99e6d6');label('▶  '+(['won','lost'].includes(state)?'PLAY AGAIN':state=='start'?'START STORY':'CONTINUE')+'   /   ENTER OR CLICK',560,435,19,'#ffc868')}}
+
+
+
+
+if(state!='play'){rect(0,76,1120,617,'#02081770');rect(250,262,620,212,'#edbe63');rect(253,265,614,206,'#0a1d2a');label(({start:'MONTANA BONES',pause:'PAUSED',next:'Next • '+(titles[level+1]||''),lost:'TRY AGAIN',won:skipped?'JOURNEY COMPLETE':'THE LAST ECHO'})[state],560,331,38);comic(g,state=='won'?(skipped?'Levels skipped — '+skipped+'.':'The scarab is home. The guardians sleep.'):state==='next'?banter[level]:'Collect three crystals to open the gate.',560,377,584,19,52);label('▶  '+(['won','lost'].includes(state)?'PLAY AGAIN':state=='start'?'START STORY':'CONTINUE')+'   /   ENTER OR CLICK',560,435,19,'#ffc868')}}
 init();let last=0;function frame(now){let dt=Math.min(.06,(now-last)/1000);last=now;clock+=dt;if(state==='play'&&level>=5)windTime+=dt;
 if(state==='film'){if(bonusTime()&&cutTime<13&&cutTime+dt>=13)tone(1600,50,.075);cutTime+=dt;t+=dt;if(cutTime>=durationFilm())finishMovie()}
 if((state==='film'||level>=5&&level<10&&state==='play')&&clock>chirpAt){tone(1340,2330,.14);chirpAt=clock+2.2+sin(clock)}
