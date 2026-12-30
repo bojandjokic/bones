@@ -336,7 +336,7 @@ function aimWhip(){
   best={source,b,tile,d,bat,standing:!!(b.walker||b.clan),x:forward*56,y:(dx+dy)*29-51*dz}
  }
  for(const a of foes)if(!a.dead)consider(a,critter(a),false)
- for(const o of tiles)if(o.k==='m')consider(o,hazard(o),true)
+ for(const o of activeTiles())if(o.k==='m')consider(o,hazard(o),true)
  if(best){
   lash.angle=best.bat?-.57:best.standing?.19:.71
   lash.x=best.x
@@ -529,7 +529,26 @@ function dart(o){
 g.translate(0,-23);g.rotate(level%2?-.478:.478);g.scale(o.dir*(level%2?-1:1),1)
 line('#fdd784',2,-16,0,12,0);poly('#fff',17,0,8,4,8,-4);poly('#24dcce',-10,0,-18,-5,-18,5)}
 
+let cardPair=[],cardHome=null,departure=null
+function activeTiles(){return departure===null?tiles:tiles.concat(cardPair)}
+function updateCardPair(){
+ if(!cardHome)return
+ const near=Math.hypot(p.x-cardHome.x,p.y-cardHome.y)<2.45&&abs(p.z-cardHome.z)<1.55
+ if(departure===null){
+  if(!near||cardHome.holdSeats)return
+  departure=t
+ }
+ const dt=t-departure,q=dt%5.2/5.2
+ if(dt>=5.2&&q<.04&&!near&&cardPair.every(a=>a.k==='m'&&!hazard(a).jumpLift)){departure=null;return}
+ for(let a of cardPair){
+  let d=a.side,range=d<0?cardHome.i-(level===13?.38:1.15):(level===13?5.35:6.28)-cardHome.i
+  let offset=d*(.43+(range-.43)*(.5-.5*cos(6.283185*q)))
+  a.x=cardHome.x+(level%2?0:offset);a.y=cardHome.y+(level%2?offset:0)
+  a.face=d*(q<.5?1:-1)*(level%2?-1:1);a.gait=dt*6+d
+ }
+}
 function danger(){
+ cardHome=departure=null;cardPair=[]
 bolts=[];tribes=[]
 if(level>=5&&level<10){
 let roster=[[[4,8,'Taren']],[[3,4,'Koru']],[[2,0,'Taren']],[[6,0,'Koru']],[[2,0,'Taren'],[7,0,'Koru']]][level-5]
@@ -571,7 +590,15 @@ let a={...base,base,k:type,phase:rand()*5,rate:1+level*.026+rand()*.08}
 if(type==='vent')vents.push(a);else foes.push(a)}
 if(level>=10){
  const spots=[[[2,8],[3,0],[5,4]],[[3,0],[5,8],[3,4]],[[3,0],[6,4],[5,8]],[[2,4],[5,0],[5,4]],[[4,8],[6,0],[5,4]]][level-10]
+ if(level>=13){
+  for(let o of tiles)if(o.j===4&&o.k==='m')o.k='.'
+  cardHome=tiles.find(o=>o.j===4&&o.i===(level===13?2:5))
+  if(cardHome.k==='f')cardHome.k='.'
+  cardPair=[-1,1].map(side=>({...cardHome,side,k:'m',walker:true,costume:0}))
+  candidates=candidates.filter(o=>o.j!==4);pool=pool.filter(o=>o.j!==4)
+ }
  spots.forEach(([i,j],n)=>{
+ if(cardHome&&j===4)return
  let o=tiles.find(a=>a.i===i&&a.j===j)
  o.k='m';o.walker=true;o.costume=(n+level-10)%3
  })
@@ -1975,7 +2002,7 @@ function linen(o,x,y,length,width,seed){
  let ax=x,ay=y,px,py,mx,my
  for(let n=0;n<=16;n++){
   const q=n/16,lag=q*.37,phase=turn-1.34*lag
-  const wind=dir*Math.tanh(2.2*cos(phase))
+  const wind=o.side?o.face:dir*Math.tanh(2.2*cos(phase))
   const flow=wind*(1-air)-dir*air
   const flutter=.45*sin(10*t-7*q+seed)+.18*sin(15*t-11*q+seed)
   const angle=flow*(1.06+flutter)+.31*sin(4*phase+seed-5*q)+.23*sin(6*t-6*q+seed)
@@ -1998,7 +2025,14 @@ function egyptian(o){
  if(o.costume!==0)return comicGuard(o)
  g.save()
  let m=o.costume===0,f=o.costume===1,a=o.gait,s=sin(a)*5.6
- g.save();g.translate(0,-abs(s)*.33)
+ const w=(t+(o.i||0)*1.7+(o.side||0)*1.1+8)%8
+ const trip=o.k==='m'&&!o.jumpLift?ease(w/.38)*(1-ease((w-.54)/.72)):0
+ const snag=trip*trip
+ s*=1-trip
+ function tilt(){
+  g.translate(0,-25+7*trip);g.rotate(.59*trip);g.translate(0,25)
+ }
+ g.save();g.scale(o.face,1);tilt();g.scale(o.face,1);g.translate(0,-abs(s)*.33)
  linen(o,-3*o.face,-54,32,2.7,.5)
  linen(o,-5*o.face,-31,30,2.25,2.5)
  g.restore()
@@ -2011,13 +2045,22 @@ function egyptian(o){
  line('#937851',1,u-(Y-y)*.22,v+(X-x)*.22,u+(Y-y)*.22,v-(X-x)*.22)}
  }
  for(let i of [1,-1]){
- let x=i*(4+s),y=-4-Math.max(0,i*cos(a)*4)
- limb(i*4,-25,x+2,-15,7,skin);limb(x+2,-15,x,y,6,skin)
+ let x=i*(4+s+3*trip),y=-4-Math.max(0,i*cos(a)*4)*(1-trip)-(i<0?6*snag:0)
+ let knee=x+2+trip*(i>0?6:9),ky=-15+5*trip
+ limb(i*4,-25+7*trip,knee,ky,7,skin);limb(knee,ky,x,y,6,skin)
  oval(x+2,y,6,3,m?'#b89b72':'#46291b')
  }
+ if(trip>0){
+  g.save();g.globalAlpha=trip
+  for(const [color,width] of [['#583c28',4],['#ffebbb',2.5]]){
+   line(color,width,-4,-19,-10,-9-5*snag,-5,-5-3*snag,9,-7,12,-4,7,-3,1,-6)
+  }
+  g.restore()
+ }
+ tilt()
  g.translate(0,-abs(s)*.33)
  if(m){
- limb(5,-38,23,-40+sin(a)*2,6,skin)
+ limb(5,-38,23,-40+sin(a)*2+9*trip,6,skin)
 
  }else{
  limb(6,-38,15,-28,6,skin);limb(15,-28,19,-34,5,skin)
@@ -2050,7 +2093,8 @@ function egyptian(o){
  line(gold,3,-11,-58,13,-58);oval(5,-62,2,4,gold)
  line(ink,4,6,-43,7,-38)
  }}
- if(m){linen(o,16,-34+cos(a)*1.3,15,1.7,4);limb(-7,-39,6,-33,7,skin);limb(6,-33,22,-34+cos(a)*2,5,skin)}
+ if(m){const elbow=-33-8*trip,hand=-34+cos(a)*2-14*trip
+ linen(o,16,hand,15,1.7,4);limb(-7,-39,6,elbow,7,skin);limb(6,elbow,22,hand,5,skin)}
  else{limb(-8,-39,-11-s*.6,-30,6,skin);limb(-11-s*.6,-30,-6-s,-23,5,skin)
  if(!f){oval(-8-s,-29,9,12,gold);oval(-8-s,-29,7,10,'#13486a');oval(-8-s,-29,3,4,gold)}}
  g.restore()
@@ -2165,6 +2209,7 @@ function evadeStone(base,v){
    return {...v,z:base.z+2.25*lift,jumpLift:lift,dealPhase:clamp01((2.1-gap)/4.38),
     carrying:ease((2.1-dist)/.38)}
   }
+  if(base.side&&base.costume===0){v.jumpLift=air;v.takeoff=phase;v.z+=2.05*air;return v}
   v[along]=v[along]*(1-brace)+(base[along]+.25*brace*cos(Math.PI*phase))*brace
   v.z=base.z+1.93*air
   v.jumpLift=air
@@ -2180,16 +2225,15 @@ function evadeStone(base,v){
  return v
 }
 function hazard(o){
+ if(o===cardHome&&departure===null){o.holdSeats=false;return evadeStone(o,{...o,k:'table',cards:true})}
+ if(o.side&&o.k==='m'&&o.costume===0)return evadeStone(o,{...o})
  if(fun.death?.source===o)return
  let v=groundHazard(o)
  return o.k==='m'?evadeStone(o,v):v
 }
 function groundHazard(o){
 if(o.k==='m'&&o.costume!=null){
- if(level>=13&&o.costume===0&&!o.awake){
- if(o.holdSeats||Math.hypot(o.x-p.x,o.y-p.y)>2.45)return {...o,cards:true}
- o.awake=true
-}
+
  let a=t*[1.34,2.18,1.84][o.costume]+o.i,d=.46*sin(a)
  if(o.costume===2&&o.stuck>t)return {...o,...o.anchor,gait:0,planted:true}
  return {...o,x:o.x+(level%2?0:d),y:o.y+(level%2?d:0),face:(cos(a)>0?1:-1)*(level%2?-1:1),gait:4*a}
@@ -2269,10 +2313,10 @@ if(!a&&p.v<=0&&p.z<=(p.launchZ??old)&&!lake.some(o=>o.x===round(p.x)&&o.y===roun
  p.z=Math.min(old,p.launchZ??old)
  hit(true,'pit');return
 }
-funTick(dt);whipStep()
+updateCardPair();funTick(dt);whipStep()
 if(heatStep(old)||patrol(dt))return
 if(p.z< -2.4){hit(true,'pit');return}
-for(let o of tiles){
+for(let o of activeTiles()){
 if(o.fall){o.fall+=dt;if(o.fall>3)o.fall=0}
 if(o.k=='g'&&Math.hypot(p.x-o.x,p.y-o.y)<.62&&abs(p.z-o.z)<1.6){o.k='.';count++;tone(550+count*100,1450,.24);fx.push({...o,time:t});if(count==total){unlock=t;quip('Three! You can count!');tone(110,48,1);msg(level===14?'Take the scarab to the gate!':'Gate opening!')}}
 let h=hazard(o)
@@ -2799,7 +2843,7 @@ if(o===p&&fun.death){g.restore();return}if(o===p&&climb){climber();g.restore();r
  g.rotate((level%2?1:-1)*.16*(o.takeoff*2-1)*bend)
 }
 if(o.sneeze>t){comic(g,'ACHOO!',0,-99,112,15,35);g.rotate(.13*sin(t*21))}
-if(o.costume===0&&!o.jumpLift){let w=(t+o.i)%7;if(w<.85)g.rotate(o.face*sin(w*3.69)*1.04)}
+
 if(o.costume===2&&o.planted){g.scale(o.face,1);line('#653715',4,26,1,13,-61);poly('#c4cacf',26,2,21,-11,28,-11);g.scale(o.face,1)}
 if(o.costume!=null&&o.k==="m")egyptian(o);else if(o.clan)tribal(o);else if(o.k==='dart')dart(o);else if(o.k==='bat')bat(o);else if(o.k==='scorpion'||o.sting)scorpion();else if(o.walker)guard(o);else if(o===p){if(o===p&&inv>0&&state==='play')g.globalAlpha=.82+.17*sin(t*22);person(o)}
 else if(o.k==='m')scarab()
@@ -2831,7 +2875,7 @@ glow(x,y,276+12*sin(clock*7+x),'#ff751634');glow(x,y,158+9*sin(clock*11+x),'#ff8
 g.restore()
 g.restore()
 }
-let actors=tiles.map(hazard).filter(Boolean).concat(foes.filter(a=>!a.dead).map(critter),bolts,p).sort((a,b)=>a.x+a.y-b.x-b.y)
+let actors=activeTiles().map(hazard).filter(Boolean).concat(foes.filter(a=>!a.dead).map(critter),bolts,p).sort((a,b)=>a.x+a.y-b.x-b.y)
 for(let a of actors){
 if(a.cards||a.age>0||a===p&&climb)continue;let floor=at(a.x,a.y);if(!floor)continue
 g.save();pos({...a,z:floor.z})
