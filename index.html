@@ -1096,7 +1096,21 @@ function comedyScenery(){
  for(let i of [-1,1]){poly('#190e19',i*3,28,i*12,38,i*7,26);line('#a68969',1,2*i,30,6*i,30)}
  if(j===1){poly('#ba2520',-10,34,8,34,14,52);oval(0,34,11,3,'#ffe6c4');oval(14,52,4,4,'#fff')}
  g.restore()}
- comic(g,'z Z',225,207+b*3,65,12,30)
+ // The sleeping bat exhales three letters in a staggered wave.
+ g.save()
+ g.textAlign='center';g.textBaseline='middle';g.lineJoin='round'
+ g.fillStyle='#fff8dc';g.strokeStyle='#211729'
+ for(let j=0;j<3;j++){
+  const age=t%4.2-j*.72
+  if(age<0||age>=2.55)continue
+  const q=age/2.55,size=8+22*ease(age/2.12)
+  g.globalAlpha=ease(age/.16)*(1-ease((age-2.12)/.43))
+  g.font='italic 900 '+size+'px Arial, sans-serif'
+  g.lineWidth=1.6+size*.085
+  const x=246+43*q+20*q*q+2*sin(6*q),y=198-82*q
+  g.strokeText('Z',x,y);g.fillText('Z',x,y)
+ }
+ g.restore()
  }else if(level<10){
  if(v===1||v===4)macaw(114+12*b,240+10*sin(t),1.1,9*t)
  if(v===2||v===4){let lift=ease((sin(t*.95)+.45)*2);stamp(6,966,703-86*lift,102);oval(959,680-66*lift,104,9,'#18362e99')}
